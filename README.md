@@ -188,11 +188,11 @@ Five services are created by wifi-eth-bridge.sh
 
 
 | Service | Daemon| Operation|
-| --- | --- |
-| wifi-eth-bridge.service | parprouted | Main control script. No NAT, proxy-ARP routing between wifi and vmbr0. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for vmbr0, routing rules, rules for dhcp-helper. Calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and vmbr0.  |
+| --- | --- | --- |
+| wifi-eth-bridge.service | parprouted | Main control script. No NAT, proxy-ARP routing between wifi and vmbr0. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for vmbr0, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and vmbr0.  |
 | dhcp-helper.service | dhcp-helper |  Forwards DHCP broadcast requests between  wifi and vmbr0 |
 | wsd-relay.service | udpbroadcastrelay | Relay WS-Discovery multicast between vmbr0 and Wi-Fi |
-| llmnr-relay.service | udpbroadcastrelay  | LLMNR relay (lets Windows resolve \\HOSTNAME for VMs behind the bridge) |
+| llmnr-relay.service | udpbroadcastrelay  | LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
 | mdns-relay.service | udpbroadcastrelay |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
 
 

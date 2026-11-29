@@ -18,6 +18,7 @@ SAMBA is supported. This allows a VM to install Samba and shares are visible to 
 | udpbroadcastrelay deamon |  listens for UDP broadcast or multicast packets on a specified port and retransmits them across other network interfaces. Used to relays WS-Discovery so Windows can see Samba shares |
 | Wifi router | upstream Wifi router from your Proxmox machine  |
 | Wifi device | wifi device connected to Proxmox machine  |
+| VM | Proxmox virtual machine  |
 
 
 
@@ -74,9 +75,10 @@ The first method is easiest. Just connect an Ethernet cable from your router to 
 
 Connect Proxmox using temporary Ethernet or USB tethering from your phone.
 
-
-apt update && apt install -y wpasupplicant wireless-tools vim
-
+```
+apt update
+apt install -y wpasupplicant wireless-tools iw parprouted dhcp-helper vim
+```
 
 ## Remove temporary internet access
 
@@ -151,18 +153,19 @@ iface vmbr0 inet static
 
 ###Test connectivity: 
 
+
+
+
 ```
 ping -c 4 proxmox.com
 ```
 
-## Install optional SAMBA helpers
-
-
+## Optional install udpbroadcastrelay (for Samba)
 
 
 ```
 sudo apt install -y git build-essential
-git clone https://github.com/marjohn56/udpbroadcastrelay
+git clone https://github.com/gmtoomey/udpbroadcastrelay
 cd udpbroadcastrelay
 ls
 make || gcc -O2 -o udpbroadcastrelay udpbroadcastrelay.c
@@ -171,6 +174,26 @@ sudo install -m 755 udpbroadcastrelay /usr/local/sbin/
 
 # Install WIFI_Ethernet Bridge.sh service
 
+```
 curl -O https://raw.githubusercontent.com/gmtoomey/Proxmox_With_Wifi/refs/heads/main/proxmox-wifi-bridge.sh
+chmod +x ./proxmox-wifi-bridge.sh
+./proxmox-wifi-bridge.sh
+```
 
 # Post installation tests
+
+# Theory of operation
+
+Five services are created by wifi-eth-bridge.sh 
+
+
+| Service | Daemon| Operation|
+| --- | --- |
+| wifi-eth-bridge.service | parprouted | Main control script. No NAT, proxy-ARP routing between wifi and vmbr0. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for vmbr0, routing rules, rules for dhcp-helper. Calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and vmbr0.  |
+| dhcp-helper.service | dhcp-helper |  Forwards DHCP broadcast requests between  wifi and vmbr0 |
+| wsd-relay.service | udpbroadcastrelay | Relay WS-Discovery multicast between vmbr0 and Wi-Fi |
+| llmnr-relay.service | udpbroadcastrelay  | LLMNR relay (lets Windows resolve \\HOSTNAME for VMs behind the bridge) |
+| mdns-relay.service | udpbroadcastrelay |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
+
+
+

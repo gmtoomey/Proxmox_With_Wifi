@@ -25,14 +25,14 @@ SAMBA is supported. This allows a VM to install Samba and shares are visible to 
 
 # Presequisites
 
-The basic requirements are a an x86 computer, Proxmox 9.2 or above, and a wifi adaptor, and a wifi router. 
+The basic requirements are a an x86 computer, Proxmox 9.3 or above, and a wifi adaptor, and a wifi router. 
 
 ##Recommended Wifi Devices
 
-Proxmox VE 9.2 uses a  7.0 Linux kernel with in-tree Linux kernel drivers for modern wifi6 and wifi7 devices. An-tree Linux kernel driver and pre-installed firmware supports the following chipsets:
+Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern wifi6 and wifi7 devices. An-tree Linux kernel driver and pre-installed firmware supports the following chipsets:
 
 
-### Supported chipset families with Proxmox 9.2
+### Supported chipset families with Proxmox 9.3
 
 Most modern PCIe, M.2, and USB wireless adapters are directly supported. Proxmox9.2 firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates).
 
@@ -60,11 +60,13 @@ Realtek (rtw88 / rtw89 / rtl8xxxu driver )Chipsets like RTL8821CE, RTL8822CE, RT
 # Installation
 
 ## Install Proxmox 
-9.2 and later
+9.3 and later
+
+##  Get temporary internet access
 
 ## Install WPA Supplicant
 
-There is one piece of software we need that is not included in the standard Proxmox installation.
+We need to get wpasupplicant is not included in the standard Proxmox installation.
 
 we Will install WPA supplicant using a temporary Ethernet vsblror USB tethering from your phone. Boot these methods give your tem[prary access voa DHCP.
 
@@ -73,14 +75,89 @@ The first method is easiest. Just connect an Ethernet cable from your router to 
 Connect Proxmox using temporary Ethernet or USB tethering from your phone.
 
 
-apt update && apt install -y wpasupplicant wireless-tools
+apt update && apt install -y wpasupplicant wireless-tools vim
 
 
-## Optional SAMBA helpers
+## Remove temporary internet access
+
+## Determine wifi interface name
+
+## Get wifi working
+
+## Determine wifi interface name
+
+
+In a root shell:
+```
+ip link        # note the interface name, e.g. wlan0 or wlx<mac>
 
 ```
-ip link show
+
 ```
+cp /etc/network/interfaces /etc/network/interfaces.backup. 
+```
+### Configure /etc/network/interfaces
+
+Use a text editor to set up /etc/network/interfaces. Do not give vmbr0 an IP address.
+
+Alternative 2: wifi gets its IP using using DHCP:
+
+```
+auto lo
+iface lo inet loopback
+
+iface nic0 inet manual
+
+auto  [wifi_interface]
+iface [wlp2s0] inet dhcp
+    wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf
+
+auto vmbr0
+iface vmbr0 inet static
+        bridge-ports none
+        bridge-stp off
+        bridge-fd 0
+        hwaddress 02:00:00:63:00:01
+
+```
+Alternative 2: wifi gets a static IP
+
+```
+auto lo
+iface lo inet loopback
+
+iface nic0 inet manual
+
+auto  [wifi_interface]
+iface [wlp2s0] inet dhcp
+
+
+iface [wlp2s0] inet static
+    address 192.168.1.50
+    netmask 255.255.255.0
+    gateway 192.168.1.1
+    dns-nameservers 1.1.1.1 8.8.8.8
+    wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf
+
+auto vmbr0
+iface vmbr0 inet static
+        bridge-ports none
+        bridge-stp off
+        bridge-fd 0
+        hwaddress 02:00:00:63:00:01
+
+```
+
+
+###Test connectivity: 
+
+```
+ping -c 4 proxmox.com
+```
+
+## Install optional SAMBA helpers
+
+
 
 
 ```

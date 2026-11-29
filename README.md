@@ -190,7 +190,7 @@ Five services are created by wifi-eth-bridge.sh
 | Service | Daemon| Operation|
 | --- | --- | --- |
 | wifi-eth-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between wifi and vmbr0. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for vmbr0, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and vmbr0.  |
-| dhcp-helper.service | [dhcp-helper(https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html)] |  Forwards DHCP broadcast requests between  wifi and vmbr0 |
+| dhcp-helper.service | [dhcp-helper](https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html)] |  Forwards DHCP broadcast requests between  wifi and vmbr0 |
 | wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) | Relay WS-Discovery multicast between vmbr0 and Wi-Fi |
 | llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)   | LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
 | mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)  |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |

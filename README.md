@@ -98,7 +98,9 @@ Remove the Ethernet cable or usb cable.
 
 As root:
 ```
-iw dev | awk '$1=="Interface"{print $2}'  # note the wifi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
+# Try one of these. Note the wifi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
+ip dev show 
+iw dev | awk '$1=="Interface"{print $2}' 
 
 ```
 

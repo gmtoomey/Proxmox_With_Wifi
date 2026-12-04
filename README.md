@@ -98,7 +98,7 @@ Remove the Ethernet cable or usb cable.
 
 As root:
 ```
-ip link show       # note the wifi interface name, e.g. wlan0 or wlx<mac> or wlp<bus>s<slot>
+ip link show       # note the wifi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
 
 ```
 

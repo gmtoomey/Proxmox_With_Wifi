@@ -5,7 +5,7 @@ Proxmox Virtual Environment does not come with wifi support out-of-the-box. In t
 
 DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses using an upstream wifi router. 
 
-Samba (both inwards and outwards) by rebroadcasting relevant UDP packets. This allows a VM to install Samba and shares are visible to windows machines, while shares on other machines are visible to the VM. Note this does not replace WSDD or WSDD2; they needed like any regular Samba installation.
+Exporting Samba shares and browsing shares on other machines is supported by broadcasting relevant UDP packets. This allows a VM to install Samba and shares are visible to windows machines, while shares on other machines are visible to the VM. Note this does not replace WSDD or WSDD2; they needed like any regular Samba installation.
 
 Other common linux features like ssh and NFS work without alteration.
 
@@ -180,9 +180,9 @@ ping -c 4 proxmox.com
 
 ## Installation Part 4. Install `udpbroadcastrelay`
 
-### Optional install `udpbroadcastrelay` (for Samba)
+### Optional install `udpbroadcastrelay` (for exporting Samba shares or browsing shares on other machines)
 
-**Note: You still need to install `wsdd` or `wsdd2` on your virtual machine running Samba.**
+**Note: You still need to install `wsdd` or `wsdd2` on your virtual machine if you run Samba.**
 
 ```
 apt install -y git build-essential
@@ -228,6 +228,6 @@ Next  proxmox-wifi-bridge.sh is run and creates five services:
 | --- | --- | --- |
 | wifi-eth-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between wifi and `vmbr0`. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for `vmbr0`, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and `vmbr0`.  |
 | dhcp-helper.service | [dhcp-helper](https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html) |  Forwards DHCP broadcast requests between wifi device and `vmbr0` |
-| wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 3702)| Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
-| llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 5355)  | LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
-| mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 5353) |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
+| wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 239.255.255.250<br>port 3702| Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
+| llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 224.0.0.252<br>port 5355| LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
+| mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 224.0.0.251<br>port 5353|  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |

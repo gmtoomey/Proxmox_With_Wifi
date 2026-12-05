@@ -119,7 +119,7 @@ wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplican
 ## Backup /etc/network/interfaces
 
 ```
-cp /etc/network/interfaces /etc/network/interfaces.backup. 
+cp /etc/network/interfaces /etc/network/interfaces.backup
 ```
 
 ## Configure /etc/network/interfaces

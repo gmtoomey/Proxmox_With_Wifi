@@ -1,40 +1,48 @@
-# Proxmox 9 host: share the host's Wi-Fi uplink (wlp2s0) to vmbr0 WITHOUT NAT.
+#!/bin/bash
+# Proxmox 9 host: share the host's Wi-Fi uplink (eg wlp2s0) to vmbr0 WITHOUT NAT.
 #   - parprouted   : proxy-ARP routing between vmbr0 and Wi-Fi
-#   - dhcp-helper  : relays VM DHCP requests to the upstream router (NF17ACV)
-#   - udpbroadcastrelay : relays WS-Discovery so Windows can see Samba shares
+#   - dhcp-helper  : relays VM DHCP requests to the upstream router
+#   - udpbroadcastrelay (optional) : relays WS-Discovery/LLMNR/mDNS so shares and names are discoverable
 #
 # Run AFTER editing /etc/network/interfaces so vmbr0 has no IPv4 address
 # (iface vmbr0 inet manual) and running `ifreload -a`.
 #
 # Usage:  sudo ./proxmox-wifi-bridge.sh
-# Optional overrides: WIFI=wlp2s0 ETH=vmbr0
+# Optional overrides: WIFI=wlp2s0 VMBR=vmbr0
 
 set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root."; exit 1; }
 
 WIFI="${WIFI:-wlp2s0}"
-ETH="${ETH:-vmbr0}"
+VMBR="${VMBR:-vmbr0}"
 
 [ -d "/sys/class/net/$WIFI" ] || { echo "Interface $WIFI not found."; exit 1; }
-[ -d "/sys/class/net/$ETH" ]  || { echo "Interface $ETH not found."; exit 1; }
+[ -d "/sys/class/net/$VMBR" ]  || { echo "Interface $VMBR not found."; exit 1; }
 
-# vmbr0 must not keep its own address inside the Wi-Fi subnet (overlapping /16 routes).
-if ip -4 -o addr show dev "$ETH" | awk '{print $4}' | grep -qv '/32$'; then
-  echo "ERROR: $ETH still has an IPv4 address:"
-  ip -4 -o addr show dev "$ETH"
+# vmbr0 must not keep its own address inside the Wi-Fi subnet (overlapping routes).
+if ip -4 -o addr show dev "$VMBR" | awk '{print $4}' | grep -qv '/32$'; then
+  echo "ERROR: $VMBR still has an IPv4 address:"
+  ip -4 -o addr show dev "$VMBR"
   echo "Edit /etc/network/interfaces so vmbr0 is 'iface vmbr0 inet manual' (no address),"
   echo "run 'ifreload -a', then re-run this script."
   exit 1
 fi
 
-[ -x /usr/local/sbin/udpbroadcastrelay ] || { echo "/usr/local/sbin/udpbroadcastrelay not found."; exit 1; }
+# udpbroadcastrelay is optional: without it the multicast relay services are skipped
+RELAYS=""
+if [ -x /usr/local/sbin/udpbroadcastrelay ]; then
+  RELAYS="wsd-relay llmnr-relay mdns-relay"
+else
+  echo "NOTE: /usr/local/sbin/udpbroadcastrelay not found; skipping wsd-relay, llmnr-relay and mdns-relay."
+  rm -f /etc/systemd/system/wsd-relay.service /etc/systemd/system/llmnr-relay.service /etc/systemd/system/mdns-relay.service
+fi
 for p in parprouted dhcp-helper; do
   dpkg -s "$p" >/dev/null 2>&1 || { echo "Package $p not installed."; exit 1; }
 done
 
 # ---------- Forwarding (no NAT anywhere) ----------
-cat > /etc/sysctl.d/99-wifi-eth-bridge.conf <<EOF
+cat > /etc/sysctl.d/99-wifi-vmbr-bridge.conf <<EOF
 net.ipv4.ip_forward=1
 net.ipv4.conf.all.rp_filter=2
 net.ipv4.conf.default.rp_filter=2
@@ -42,15 +50,15 @@ EOF
 sysctl --system >/dev/null
 
 # ---------- Proxy-ARP routing service ----------
-cat > /etc/default/wifi-eth-bridge <<EOF
+cat > /etc/default/wifi-vmbr-bridge <<EOF
 WIFI=$WIFI
-ETH=$ETH
+VMBR=$VMBR
 EOF
 
-cat > /usr/local/sbin/wifi-eth-bridge.sh <<'EOF'
+cat > /usr/local/sbin/wifi-vmbr-bridge.sh <<'EOF'
 #!/bin/sh
 # shellcheck disable=SC1091
-. /etc/default/wifi-eth-bridge
+. /etc/default/wifi-vmbr-bridge
 IP=""
 for i in $(seq 1 60); do
   IP=$(ip -4 -o addr show dev "$WIFI" | awk '{print $4}' | cut -d/ -f1 | head -n1)
@@ -58,23 +66,23 @@ for i in $(seq 1 60); do
   sleep 1
 done
 [ -z "$IP" ] && exit 1
-ip link set "$ETH" up
+ip link set "$VMBR" up
 # Let multicast (WS-Discovery) reach every VM port on the bridge
-[ -w "/sys/class/net/$ETH/bridge/multicast_snooping" ] && echo 0 > "/sys/class/net/$ETH/bridge/multicast_snooping"
+[ -w "/sys/class/net/$VMBR/bridge/multicast_snooping" ] && echo 0 > "/sys/class/net/$VMBR/bridge/multicast_snooping"
 # Per-interface forwarding on the bridge can be 0 even when ip_forward=1; without it the host drops VM traffic
-echo 1 > "/proc/sys/net/ipv4/conf/$ETH/forwarding"
-ip addr replace "$IP/32" dev "$ETH"
+echo 1 > "/proc/sys/net/ipv4/conf/$VMBR/forwarding"
+ip addr replace "$IP/32" dev "$VMBR"
 # Send dhcp-helper's replies to clients (UDP 67 -> 68) out the bridge, not the Wi-Fi
 NET=$(ip -4 route show dev "$WIFI" proto kernel scope link | awk '{print $1}' | head -n1)
-[ -z "$NET" ] && NET=192.168.0.0/16
-ip route replace "$NET" dev "$ETH" table 100
+[ -z "$NET" ] && { echo "No connected subnet found on $WIFI" >&2; exit 1; }
+ip route replace "$NET" dev "$VMBR" table 100
 while ip rule del pref 100 2>/dev/null; do :; done
 ip rule add pref 100 ipproto udp sport 67 dport 68 lookup 100
-exec /usr/sbin/parprouted "$ETH" "$WIFI"
+exec /usr/sbin/parprouted "$VMBR" "$WIFI"
 EOF
-chmod +x /usr/local/sbin/wifi-eth-bridge.sh
+chmod +x /usr/local/sbin/wifi-vmbr-bridge.sh
 
-cat > /etc/systemd/system/wifi-eth-bridge.service <<'EOF'
+cat > /etc/systemd/system/wifi-vmbr-bridge.service <<'EOF'
 [Unit]
 Description=Proxy-ARP routing between vmbr0 and Wi-Fi (no NAT)
 After=networking.service network-online.target
@@ -84,7 +92,7 @@ Wants=network-online.target
 Type=forking
 GuessMainPID=yes
 TimeoutStartSec=120
-ExecStart=/usr/local/sbin/wifi-eth-bridge.sh
+ExecStart=/usr/local/sbin/wifi-vmbr-bridge.sh
 Restart=on-failure
 RestartSec=5
 
@@ -94,14 +102,14 @@ EOF
 
 # ---------- DHCP relay (VMs -> upstream router) ----------
 cat > /etc/default/dhcp-helper <<EOF
-DHCPHELPER_OPTS="-b $WIFI -i $ETH"
+DHCPHELPER_OPTS="-b $WIFI -i $VMBR"
 EOF
 
 mkdir -p /etc/systemd/system/dhcp-helper.service.d
 cat > /etc/systemd/system/dhcp-helper.service.d/override.conf <<'EOF'
 [Unit]
-After=wifi-eth-bridge.service
-Wants=wifi-eth-bridge.service
+After=wifi-vmbr-bridge.service
+Wants=wifi-vmbr-bridge.service
 StartLimitIntervalSec=0
 
 [Service]
@@ -109,15 +117,16 @@ Restart=on-failure
 RestartSec=5
 EOF
 
+if [ -n "$RELAYS" ]; then
 # ---------- WS-Discovery relay ----------
 cat > /etc/systemd/system/wsd-relay.service <<EOF
 [Unit]
-Description=Relay WS-Discovery multicast between $ETH and Wi-Fi
-After=wifi-eth-bridge.service
-Wants=wifi-eth-bridge.service
+Description=Relay WS-Discovery multicast between $VMBR and Wi-Fi
+After=wifi-vmbr-bridge.service
+Wants=wifi-vmbr-bridge.service
 
 [Service]
-ExecStart=/usr/local/sbin/udpbroadcastrelay --id 1 --port 3702 --dev $ETH --dev $WIFI --multicast 239.255.255.250
+ExecStart=/usr/local/sbin/udpbroadcastrelay --id 1 --port 3702 --dev $VMBR --dev $WIFI --multicast 239.255.255.250
 Restart=on-failure
 RestartSec=5
 
@@ -128,12 +137,12 @@ EOF
 # ---------- LLMNR relay (lets Windows resolve \\HOSTNAME for VMs behind the bridge) ----------
 cat > /etc/systemd/system/llmnr-relay.service <<EOF
 [Unit]
-Description=Relay LLMNR multicast between $ETH and Wi-Fi
-After=wifi-eth-bridge.service
-Wants=wifi-eth-bridge.service
+Description=Relay LLMNR multicast between $VMBR and Wi-Fi
+After=wifi-vmbr-bridge.service
+Wants=wifi-vmbr-bridge.service
 
 [Service]
-ExecStart=/usr/local/sbin/udpbroadcastrelay --id 2 --port 5355 --dev $ETH --dev $WIFI --multicast 224.0.0.252
+ExecStart=/usr/local/sbin/udpbroadcastrelay --id 2 --port 5355 --dev $VMBR --dev $WIFI --multicast 224.0.0.252
 Restart=on-failure
 RestartSec=5
 
@@ -144,35 +153,34 @@ EOF
 # ---------- mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) ----------
 cat > /etc/systemd/system/mdns-relay.service <<EOF
 [Unit]
-Description=Relay mDNS multicast between $ETH and Wi-Fi
-After=wifi-eth-bridge.service
-Wants=wifi-eth-bridge.service
+Description=Relay mDNS multicast between $VMBR and Wi-Fi
+After=wifi-vmbr-bridge.service
+Wants=wifi-vmbr-bridge.service
 
 [Service]
-ExecStart=/usr/local/sbin/udpbroadcastrelay --id 3 --port 5353 --dev $ETH --dev $WIFI --multicast 224.0.0.251
+ExecStart=/usr/local/sbin/udpbroadcastrelay --id 3 --port 5353 --dev $VMBR --dev $WIFI --multicast 224.0.0.251
 Restart=on-failure
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 EOF
+fi
 
 systemctl daemon-reload
-systemctl enable wifi-eth-bridge.service dhcp-helper.service wsd-relay.service llmnr-relay.service mdns-relay.service
-systemctl restart wifi-eth-bridge.service
+systemctl enable wifi-vmbr-bridge.service dhcp-helper.service $(for r in $RELAYS; do echo $r.service; done)
+systemctl restart wifi-vmbr-bridge.service
 sleep 5
 systemctl restart dhcp-helper.service
-systemctl restart wsd-relay.service
-systemctl restart llmnr-relay.service
-systemctl restart mdns-relay.service
+for r in $RELAYS; do systemctl restart "$r.service"; done
 sleep 2
 
 echo
 echo "=== Status ==="
-systemctl --no-pager --lines=3 status wifi-eth-bridge dhcp-helper wsd-relay llmnr-relay mdns-relay || true
+systemctl --no-pager --lines=3 status wifi-vmbr-bridge dhcp-helper $RELAYS || true
 echo
-ip -4 addr show dev "$ETH"
+ip -4 addr show dev "$VMBR"
 echo
 echo "Next: give the Wi-Fi MAC a DHCP reservation on the router, check the Proxmox"
-echo "firewall is off for this bridge, start a VM on $ETH set to DHCP, and reboot once"
+echo "firewall is off for this bridge, start a VM on $VMBR set to DHCP, and reboot once"
 echo "to confirm everything comes up in order."

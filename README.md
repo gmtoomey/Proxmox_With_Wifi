@@ -59,13 +59,31 @@ See [Proxmox installation instructions](https://www.proxmox.com/en/products/prox
 
 Either use an Ethernet port, or a USB cable connected to a cell phone, to obtain temporary internet access. Bother methods expect DHCP
 
-Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain a et
+### Option 1: Ethernet
 
-Method 2: Connect Proxmox using temporary Ethernet or USB tethering from your phone.
+Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain an IP  straight away.
+
+### Option 1: Cell phone tethering
+
+Plug in & enable tethering: Connect your phone via USB. On Android, enable USB tethering (usually using mobile data rather than bridged Wi-Fi). On iPhone, tap Trust on the prompt so iOS tethers automatically.
+
+Find the interface: Look for the new USB network interface (often `usb0` or `enx...`)
+
+As root:
+```
+ip -br a
+```
+
+As root:
+```
+ip link set <interface> up
+dhclient <interface>
+```
 
 Check internet access:
 
 ```
+ip -br a
 ping -c3 google.com
 ```
 
@@ -80,7 +98,7 @@ apt install -y wpasupplicant wireless-tools iw parprouted dhcp-helper vim
 
 ## Remove temporary internet access
 
-Remove the Ethernet cable or usb cable.
+Remove the Ethernet cable or USB tethering cable.
 
 ## Determine wifi interface name
 
@@ -96,7 +114,7 @@ ip -br a                                   # show all devices
 Substitute YourSSID and YourPassword with relevant values.
 
 ```
-wpa_passphrase "[YourSSID]" "[YourPassword]" > /etc/wpa_supplicant/wpa_supplicant.conf
+wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplicant.conf
 ```
 ## Backup /etc/network/interfaces
 
@@ -106,10 +124,9 @@ cp /etc/network/interfaces /etc/network/interfaces.backup.
 
 ## Configure /etc/network/interfaces
 
-
 Use a text editor like vim or nano to set up /etc/network/interfaces. 
 
-DHCP (Option 1): Substitute wlp2s0 with your wifi interface name. **Do not give vmbr0 an IP address**' this will be done for you later.
+DHCP (Option 1): Substitute `<wlp2s0>` with your wifi interface name. **Do not give vmbr0 an IP address**' this will be done for you later.
 
 As root:
 ```
@@ -118,8 +135,8 @@ iface lo inet loopback
 
 iface nic0 inet manual
 
-auto  [wlp2s0]
-iface [wlp2s0] inet dhcp
+auto  <wlp2s0>
+iface <wlp2s0> inet dhcp
     wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf
 
 auto vmbr0
@@ -129,7 +146,7 @@ iface vmbr0 inet static
         bridge-fd 0
         hwaddress 02:00:00:63:00:01
 ```
-Static IP (Option 2): Substitute wlp2s0 with your wifi interface name. Choose your address, netmask, etc. **Do not give vmbr0 an IP address**' this will be done for you later.
+Static IP (Option 2): Substitute `<wlp2s0>` with your wifi interface name. Choose your own address, netmask, gateway. **Do not give vmbr0 an IP address**' this will be done for you later.
 
 
 ```
@@ -138,11 +155,10 @@ iface lo inet loopback
 
 iface nic0 inet manual
 
-auto  [wlp2s0]
-iface [wlp2s0] inet dhcp
+auto  <wlp2s0>
+iface <wlp2s0> inet dhcp
 
-
-iface [wlp2s0] inet static
+iface <wlp2s0> inet static
     address 192.168.1.50
     netmask 255.255.255.0
     gateway 192.168.1.1
@@ -162,7 +178,7 @@ iface vmbr0 inet static
 
 
 ```
-ifup [wlp2s0] # Use your wifi interface name here
+ifup <wlp2s0> # Use your wifi interface name here
 ping -c 4 proxmox.com
 ```
 

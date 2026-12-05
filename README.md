@@ -110,7 +110,7 @@ ip -br a                                   # show all devices
 
 ### Configure `/etc/wpa_supplicant/wpa_supplicant.conf`
 
-Substitute YourSSID and YourPassword with relevant values.
+Substitute <YourSSID> and <YourPassword> with relevant values.
 
 ```
 wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplicant.conf
@@ -123,11 +123,11 @@ cp /etc/network/interfaces /etc/network/interfaces.backup
 
 ### Configure `/etc/network/interfaces`
 
-Use a text editor like vim or nano to set up /etc/network/interfaces. 
+Use a text editor like vim or nano to set up `/etc/network/interfaces`.
 
 DHCP (Option 1): Substitute `<wlp2s0>` with your wifi interface name. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
-As root:
+As root edit `/etc/network/interfaces`:
 ```
 auto lo
 iface lo inet loopback
@@ -155,8 +155,6 @@ iface lo inet loopback
 iface nic0 inet manual
 
 auto  <wlp2s0>
-iface <wlp2s0> inet dhcp
-
 iface <wlp2s0> inet static
     address 192.168.1.50
     netmask 255.255.255.0
@@ -209,18 +207,19 @@ chmod +x ./proxmox-wifi-bridge.sh
 
 ## Installation Part 6. Post installation tests
 
-The wifi device should have an IP, and `vmbr0` should have the same IP as the wifi device with a /32 subnet mask. The `systemctl` status command will show the services in operation.
+The wifi device should have an IP, and `vmbr0` should have the same IP as the wifi device with a /32 subnet mask. The routing table may include addresses obtained by ARP. The `systemctl` status command will show the services in operation.
 
 As root:
 ```
 ip -br a
+ip route
 systemctl status wifi-eth-bridge.service dhcp-helper.service  # main services
 systemctl status  wsd-relay.service llmnr-relay.service mdns-relay.service # optional Samba services
 ```
 
 # Theory of operation
 
-First we create a wifi connection from the Proxmox server to the upstream router. /etc/network/interfaces without an IP for `vmbr0`. So the wifi device has its own IP and `vmr0` does not have an IP. 
+First we create a wifi connection from the Proxmox server to the upstream router. '/etc/network/interfaces' without an IP for `vmbr0`. So the wifi device has its own IP and `vmr0` does not have an IP. 
 
 Next  proxmox-wifi-bridge.sh is run and creates five services:
 

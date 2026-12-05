@@ -1,5 +1,5 @@
 # Proxmox_With_Wifi
-## Create a Proxmox server connected with  Wifi
+## Overview: Create a Proxmox server connected via  Wifi
 
 Proxmox Virtual Environment does not come with wifi support out-of-the-box. In this guide we add wifi to to a Proxmox server,  using regular linux routing rather than Network Address Translation. 
 
@@ -22,13 +22,13 @@ Other common linux features like ssh and NFS work without alteration.
 | Wifi device | Wifi hardware connected to Proxmox server, via PCI, M.2, USB etc. |
 | VM | Proxmox virtual machine  |
 
-# Presequisites
+# Prerequisites
 
-The basic requirements are an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. A temporary internet connection is needed via rthernet or cell phone tethering.
+The basic requirements are an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. A temporary internet connection is needed via ethernet or cell phone tethering.
 
 ## Recommended Wifi Devices
 
-Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 7,  Wifi 7 and earlier devices. In-tree Linux kernel driver and pre-installed firmware supports the following chipsets:
+Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 7,  Wifi 7 and earlier devices. In-tree Linux kernel driver and per-installed firmware supports the following chipsets:
 
 
 ### Supported chipset families with Proxmox 9.3
@@ -43,27 +43,26 @@ Most modern PCIe, M.2, and USB wireless adapters are directly supported. Proxmox
 | Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k   | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
 | Realtek | rtw88/ rtw89/ rtl8xxxu | Chipsets like RTL8821CE, RTL8822CE, RTL8852AE/BE/CE, and RTL8922AE. | 
 
-
 # Installation
 
 Even though Proxmox 9.3 has wifi driver support, the default install lacks one important piece of software `wpasupplicant`.
 
 First we install Proxmox. Then we use either a temporary Ethernet connection, or temporary usb wifi tethering, to obtain an internet commection.
 
-## Install Proxmox 
+## Installation Part 1. Install Proxmox.
 
 See [Proxmox installation instructions](https://www.proxmox.com/en/products/proxmox-virtual-environment/get-started).
 
 
-##  Get temporary internet access
+##  Installation Part 2. Get temporary internet access
 
 Either use an Ethernet port, or a USB cable connected to a cell phone, to obtain temporary internet access. Bother methods expect DHCP
 
-### Option 1: Ethernet
+### Option 1: Temporary connection Ethernet
 
 Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain an IP  straight away.
 
-### Option 1: Cell phone tethering
+### Option 2: Temporary connection cell phone tethering
 
 Plug in & enable tethering: Connect your phone via USB. On Android, enable USB tethering (usually using mobile data rather than bridged Wi-Fi). On iPhone, tap Trust on the prompt so iOS tethers automatically.
 
@@ -87,7 +86,7 @@ ip -br a
 ping -c3 google.com
 ```
 
-## Install wpasupplicant
+## Installation Part 3. Install `wpasupplicant` and get wifi working
 
 Install necessary software.
 
@@ -96,11 +95,11 @@ apt update
 apt install -y wpasupplicant wireless-tools iw parprouted dhcp-helper vim
 ```
 
-## Remove temporary internet access
+### Remove temporary internet access
 
 Remove the Ethernet cable or USB tethering cable.
 
-## Determine wifi interface name
+### Determine wifi interface name
 
 As root:
 ```
@@ -109,24 +108,24 @@ iw dev | awk '$1=="Interface"{print $2}'   # show wireless devices
 ip -br a                                   # show all devices
 ```
 
-## Configure  /etc/wpa_supplicant/wpa_supplicant.conf
+### Configure `/etc/wpa_supplicant/wpa_supplicant.conf`
 
 Substitute YourSSID and YourPassword with relevant values.
 
 ```
 wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplicant.conf
 ```
-## Backup /etc/network/interfaces
+### Backup `/etc/network/interfaces`
 
 ```
 cp /etc/network/interfaces /etc/network/interfaces.backup
 ```
 
-## Configure /etc/network/interfaces
+### Configure `/etc/network/interfaces`
 
 Use a text editor like vim or nano to set up /etc/network/interfaces. 
 
-DHCP (Option 1): Substitute `<wlp2s0>` with your wifi interface name. **Do not give vmbr0 an IP address**' this will be done for you later.
+DHCP (Option 1): Substitute `<wlp2s0>` with your wifi interface name. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 As root:
 ```
@@ -146,7 +145,7 @@ iface vmbr0 inet static
         bridge-fd 0
         hwaddress 02:00:00:63:00:01
 ```
-Static IP (Option 2): Substitute `<wlp2s0>` with your wifi interface name. Choose your own address, netmask, gateway. **Do not give vmbr0 an IP address**' this will be done for you later.
+Static IP (Option 2): Substitute `<wlp2s0>` with your wifi interface name. Choose your own address, netmask, gateway. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 
 ```
@@ -174,28 +173,32 @@ iface vmbr0 inet static
 ```
 
 
-###Bring up wifi interface and test connectivity: 
-
+### Bring up wifi interface and test connectivity: 
 
 ```
 ifup <wlp2s0> # Use your wifi interface name here
 ping -c 4 proxmox.com
 ```
 
-# Optional install udpbroadcastrelay (for Samba)
+## Installation Part 4. Install `udpbroadcastrelay`
 
-**Note: You still need to install wsdd or wsdd2 on your virtual machine running Samba.**
+### Optional install `udpbroadcastrelay` (for Samba)
+
+**Note: You still need to install `wsdd` or `wsdd2` on your virtual machine running Samba.**
 
 ```
-sudo apt install -y git build-essential
+apt install -y git build-essential
 git clone https://github.com/gmtoomey/udpbroadcastrelay
 cd udpbroadcastrelay
 ls
 make || gcc -O2 -o udpbroadcastrelay udpbroadcastrelay.c
-sudo install -m 755 udpbroadcastrelay /usr/local/sbin/
+install -m 755 udpbroadcastrelay /usr/local/sbin/
 ```
 
-# Download and install proxmox-wifi-bridge.sh
+
+## Installation Part 5. Download and run `proxmox-wifi-bridge.sh`
+
+The main game. Run `proxmox-wifi-bridge.sh` and install services. <vmbr0> will be given an IP address.
 
 As root:
 ```
@@ -204,7 +207,7 @@ chmod +x ./proxmox-wifi-bridge.sh
 ./proxmox-wifi-bridge.sh
 ```
 
-# Post installation tests
+## Installation Part 6. Post installation tests
 
 The wifi device should have an IP, and `vmbr0` should have the same IP as the wifi device with a /32 subnet mask. The `systemctl` status command will show the services in operation.
 
@@ -229,6 +232,3 @@ Next  proxmox-wifi-bridge.sh is run and creates five services:
 | wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 3702)| Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
 | llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 5355)  | LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
 | mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) (port 5353) |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
-
-
-

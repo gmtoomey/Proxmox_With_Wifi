@@ -207,14 +207,13 @@ chmod +x ./proxmox-wifi-bridge.sh
 
 ## Installation Part 6. Post installation tests
 
-The wifi device should have an IP, and `vmbr0` should have the same IP as the wifi device with a /32 subnet mask. The routing table may include addresses obtained by ARP. The `systemctl` status command will show the services in operation.
-
 As root:
 ```
-ip -br a
-ip route
-systemctl status wifi-eth-bridge.service dhcp-helper.service  # main services
-systemctl status  wsd-relay.service llmnr-relay.service mdns-relay.service # optional Samba services
+ip -br a # wifi device should have an IP, and vmbr0 should have the same IP with a /32 subnet mask
+ip route show # Expect a default route, an entry for wifi device, and possibly entries from ARP
+ip rule show # Expect: 100:    from all ipproto udp sport 67 dport 68 lookup 100
+systemctl status --no-pager wifi-eth-bridge.service dhcp-helper.service  # main services
+systemctl status --no-pager wsd-relay.service llmnr-relay.service mdns-relay.service # optional Samba services
 ```
 
 # Theory of operation

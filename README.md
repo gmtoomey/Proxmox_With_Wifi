@@ -5,7 +5,7 @@ Proxmox Virtual Environment does not come with wifi support out-of-the-box. In t
 
 DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses using an upstream wifi router. 
 
-SAMBA (both inwards and outwards) by rebroadcasting relevant UDP packets. This allows a VM to install Samba and shares are visible to windows machines, while shares on other machines are visible to the VM. Note this does not replace WSDD or WSDD2; they needed like any regular Samba installation.
+Samba (both inwards and outwards) by rebroadcasting relevant UDP packets. This allows a VM to install Samba and shares are visible to windows machines, while shares on other machines are visible to the VM. Note this does not replace WSDD or WSDD2; they needed like any regular Samba installation.
 
 Other common linux features like ssh and NFS work without alteration.
 
@@ -14,21 +14,17 @@ Other common linux features like ssh and NFS work without alteration.
 | Term | Meaning |
 | --- | --- |
 | NAT | Network Address Translation. Not used here. |
-| SAMBA | Software that implements the  Server Message Block (SMB) protocol for file access & authentication   |
+| Samba | Software that implements the  Server Message Block (SMB) protocol for file access & authentication   |
 | parprouted |  Standard software that allows transparent IPv4 (Layer 3) proxy ARP bridging across network interfaces  |
 | dhcp-helper | Standard software that allows relays VM DHCP requests to the upstream router |
 | udpbroadcastrelay | Modified software that  listens for UDP broadcast or multicast packets on a specified port and re-transmits them across other network interfaces. Used to relays WS-Discovery so Windows can see Samba shares |
 | Wifi router/ upstream wifi router | Upstream router your Proxmox server connects to via wifi |
-| Wifi device | Wifi hardware connected to Proxmox server, wither PCI, M.2 or USB  |
+| Wifi device | Wifi hardware connected to Proxmox server, via PCI, M.2, USB etc. |
 | VM | Proxmox virtual machine  |
-
-
-
-
 
 # Presequisites
 
-The basic requirements are a an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. 
+The basic requirements are an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. A temporary internet connection is needed via rthernet or cell phone tethering.
 
 ## Recommended Wifi Devices
 
@@ -44,15 +40,13 @@ Most modern PCIe, M.2, and USB wireless adapters are directly supported. Proxmox
 | --- | --- | --- |
 | Intel | iwlwifi | Most Intel PCIe and M.2 cards work natively, including the AX200 , AX20, AX210, AX211, BE200, BE202, and older AC 7260/8260/9260 series. |
 | MediaTek | mt76/ mt7921e/ mt7921u/ mt7925 | Wi-Fi 6, 6E, and 7 chipsets—such as the MT7921, MT7922, MT7925, and USB MT7612U. |
-| Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k driver  | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
+| Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k   | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
 | Realtek | rtw88/ rtw89/ rtl8xxxu | Chipsets like RTL8821CE, RTL8822CE, RTL8852AE/BE/CE, and RTL8922AE. | 
-
-
 
 
 # Installation
 
-Even though Proxmox 9.3 has wifi driver support, the default install lacks one important piece of software - wpasupplicant.
+Even though Proxmox 9.3 has wifi driver support, the default install lacks one important piece of software `wpasupplicant`.
 
 First we install Proxmox. Then we use either a temporary Ethernet connection, or temporary usb wifi tethering, to obtain an internet commection.
 
@@ -65,8 +59,6 @@ See [Proxmox installation instructions](https://www.proxmox.com/en/products/prox
 
 Either use an Ethernet port, or a USB cable connected to a cell phone, to obtain temporary internet access. Bother methods expect DHCP
 
-
-
 Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain a et
 
 Method 2: Connect Proxmox using temporary Ethernet or USB tethering from your phone.
@@ -75,17 +67,14 @@ Check internet access:
 
 ```
 ping -c3 google.com
-
 ```
-use 
 
-## Install WPA Supplicant
+## Install wpasupplicant
 
-Install wpasupplicant and other software
-
+Install necessary software.
 
 
-```
+
 apt update
 apt install -y wpasupplicant wireless-tools iw parprouted dhcp-helper vim
 ```
@@ -98,12 +87,10 @@ Remove the Ethernet cable or usb cable.
 
 As root:
 ```
-# Try one of these. Note the wifi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
-ip dev show 
-iw dev | awk '$1=="Interface"{print $2}' 
-
+# Note the wifi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
+iw dev | awk '$1=="Interface"{print $2}'   # show wireless devices
+ip -br a                                   # show all devices
 ```
-
 
 ## Configure  /etc/wpa_supplicant/wpa_supplicant.conf
 
@@ -112,7 +99,6 @@ Substitute YourSSID and YourPassword with relevant values.
 ```
 wpa_passphrase "[YourSSID]" "[YourPassword]" > /etc/wpa_supplicant/wpa_supplicant.conf
 ```
-
 ## Backup /etc/network/interfaces
 
 ```
@@ -122,10 +108,11 @@ cp /etc/network/interfaces /etc/network/interfaces.backup.
 ## Configure /etc/network/interfaces
 
 
-Use a text editor like vim or nano to set up /etc/network/interfaces. **Do not give vmbr0 an IP address**' this will be done for you later.
+Use a text editor like vim or nano to set up /etc/network/interfaces. 
 
-DHCP (Option 1): Substitute wlp2s0 with your wifi interface name:
+DHCP (Option 1): Substitute wlp2s0 with your wifi interface name. **Do not give vmbr0 an IP address**' this will be done for you later.
 
+As root:
 ```
 auto lo
 iface lo inet loopback
@@ -142,9 +129,8 @@ iface vmbr0 inet static
         bridge-stp off
         bridge-fd 0
         hwaddress 02:00:00:63:00:01
-
 ```
-Static IP (Option 2): Substitute wlp2s0 with your wifi interface name. Choose your address, netmask, etc:
+Static IP (Option 2): Substitute wlp2s0 with your wifi interface name. Choose your address, netmask, etc. **Do not give vmbr0 an IP address**' this will be done for you later.
 
 
 ```
@@ -170,7 +156,6 @@ iface vmbr0 inet static
         bridge-stp off
         bridge-fd 0
         hwaddress 02:00:00:63:00:01
-
 ```
 
 
@@ -182,8 +167,9 @@ ifup [wlp2s0] # Use your wifi interface name here
 ping -c 4 proxmox.com
 ```
 
-## Optional install udpbroadcastrelay (for Samba)
+# Optional install udpbroadcastrelay (for Samba)
 
+**Note: You still need to install wsdd or wsdd2 on your virtual machine running Samba.**
 
 ```
 sudo apt install -y git build-essential
@@ -194,8 +180,9 @@ make || gcc -O2 -o udpbroadcastrelay udpbroadcastrelay.c
 sudo install -m 755 udpbroadcastrelay /usr/local/sbin/
 ```
 
-# Install WIFI_Ethernet Bridge.sh service
+# Download and install proxmox-wifi-bridge.sh
 
+As root:
 ```
 curl -O https://raw.githubusercontent.com/gmtoomey/Proxmox_With_Wifi/refs/heads/main/proxmox-wifi-bridge.sh
 chmod +x ./proxmox-wifi-bridge.sh
@@ -204,16 +191,27 @@ chmod +x ./proxmox-wifi-bridge.sh
 
 # Post installation tests
 
+The wifi device should have an IP, and `vmbr0` should have the same IP as the wifi device with a /32 subnet mask. The `systemctl` status command will show the services in operation.
+
+As root:
+```
+ip -br a
+systemctl status wifi-eth-bridge.service dhcp-helper.service  # main services
+systemctl status  wsd-relay.service llmnr-relay.service mdns-relay.service # optional Samba services
+```
+
 # Theory of operation
 
-Five services are created by wifi-eth-bridge.sh 
+First we create a wifi connection from the Proxmox server to the upstream router. /etc/network/interfaces without an IP for `vmbr0`. So the wifi device has its own IP and `vmr0` does not have an IP. 
+
+Next  proxmox-wifi-bridge.sh is run and creates five services:
 
 
 | Service | Daemon| Operation|
 | --- | --- | --- |
-| wifi-eth-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between wifi and vmbr0. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for vmbr0, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and vmbr0.  |
-| dhcp-helper.service | [dhcp-helper](https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html)] |  Forwards DHCP broadcast requests between  wifi and vmbr0 |
-| wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) | Relay WS-Discovery multicast between vmbr0 and Wi-Fi |
+| wifi-eth-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between wifi and `vmbr0`. Waits until the wifi interface comes up, then sets up: packet forwarding, IP for `vmbr0`, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the wifi network and `vmbr0`.  |
+| dhcp-helper.service | [dhcp-helper](https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html)] |  Forwards DHCP broadcast requests between  wifi and `vmbr0` |
+| wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay) | Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
 | llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)   | LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
 | mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)  |  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
 

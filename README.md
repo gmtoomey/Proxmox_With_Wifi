@@ -13,7 +13,7 @@ Other common linux features like ssh and NFS work without alteration.
 
 ## Routing - what works for me may not work for you
 
-This configuration works with my Netcomm wifi router but may not work with your wifi router. The wifi router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge.
+This configuration works with my Netcomm wifi router but may not work with your wifi router. The wifi router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work. Client isolation on the router will break routing. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge.
 
 Having said that, it will probably work with modern home routers.
 
@@ -25,6 +25,10 @@ There are the usual security issues. Proxmox and the VMs become visible on the w
 Samba shares should be password protected. Relaying LLMNR and mDNS across segments widens the spoofing surface, so consider disabling these services.
 
 parprouted is IPv4 only. Don't expect this to work with IPv6.
+
+## Rebooting
+
+The IP of the proxmox host must be kept the same between reboots. The  `wifi-vmbr-bridge.sh` script is generally run once and sets up routing with the host IP at that time.
 
 # Glossary
 

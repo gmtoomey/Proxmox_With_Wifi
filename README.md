@@ -11,7 +11,7 @@ Other common linux features like ssh and NFS work without alteration.
 
 # Caveats
 
-## Router compatibility
+## Wifi Router compatibility
 
 
 This configuration works with my Netcomm wifi router but may not work with your router. Depending on the model, the router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  

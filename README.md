@@ -1,25 +1,39 @@
 # Proxmox_With_Wifi
 ## Overview: Create a Proxmox server connected via  Wifi
 
-Hover over <abbr title="First line&#10;Second line&#10;Third line">this text</abbr> to see a multi-line tooltip.
+Proxmox Virtual Environment does not come with wifi support out-of-the-box. In this guide we add wifi to Proxmox using regular linux routing rather than Network Address Translation, to connect  to an upstream wifi router, 
 
-Proxmox Virtual Environment does not come with wifi support out-of-the-box. In this guide we add wifi to to a Proxmox server,  using regular linux routing rather than Network Address Translation. 
+DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses from the router. 
 
-DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses using an upstream wifi router. 
-
-Exporting Samba shares and browsing shares on other machines is supported by broadcasting relevant UDP packets. This allows a VM to install Samba and shares are visible to windows machines, while shares on other machines are visible to the VM. Note this does not replace WSDD or WSDD2; they needed like any regular Samba installation.
+VMs can export Samba shares and browse shares on other machines. Note this does not replace `wsdd` or `wsdd2`; they needed like any regular Samba installation.
 
 Other common linux features like ssh and NFS work without alteration.
+
+# Caveats
+
+## Routing
+
+This configuration works with my Netcomm wifi router but may not work with your wifi router. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge. The wifi router sees multiple IP addresses tied to a single MAC address. This is a workaround that most modern home routers know about (by inspecting ARP & DHCP packets) and handle transparently, but yours may not. 
+
+## Security
+
+There are the usual security issues. Proxmox and the VMs become visible on the wifi network so ensure password and other security is in place. 
+
+Samba shares should be password protected. Relaying LLMNR and mDNS across segments widens the spoofing surface, so consider disabling these services.
 
 # Glossary
 
 | Term | Meaning |
 | --- | --- |
 | NAT | Network Address Translation. Not used here. |
-| Samba | Software that implements the  Server Message Block (SMB) protocol for file access & authentication   |
 | parprouted |  Standard software that allows transparent IPv4 (Layer 3) proxy ARP bridging across network interfaces  |
 | dhcp-helper | Standard software that allows relays VM DHCP requests to the upstream router |
+| LLMNR | Link-Local Multicast Name Resolution (LLMNR) is a local-network protocol (defined in RFC 4795) that lets devices on the same local link resolve hostnames to IP addresses without a DNS server. Used by Microsoft Windows. |
+| MAC | MAC (Media Access Control) is a unique hardware identifier assigned to a device's network interface. Each Proxmox VM has its own MAC. |
+| mDNS | Multicast DNS (mDNS) is a zero-configuration networking protocol that lets devices on a local network find each other and resolve .local hostnames to IP addresses without a central DNS server. Used by Microsoft Windows. |
+| proxy ARP | Proxy ARP is a technique where a router or gateway answers an Address Resolution Protocol (ARP) request for an IP address outside the local broadcast domain using its own MAC address. |
 | udpbroadcastrelay | Modified software that  listens for UDP broadcast or multicast packets on a specified port and re-transmits them across other network interfaces. Used to relays WS-Discovery so Windows can see Samba shares |
+| Samba | Software that implements the  Server Message Block (SMB) protocol for file access & authentication   |
 | Wifi router/ upstream wifi router | Upstream router your Proxmox server connects to via wifi |
 | Wifi device | Wifi hardware connected to Proxmox server, via PCI, M.2, USB etc. |
 | VM | Proxmox virtual machine  |
@@ -28,15 +42,18 @@ Other common linux features like ssh and NFS work without alteration.
 
 The basic requirements are an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. A temporary internet connection is needed via ethernet or cell phone tethering.
 
-## Recommended Wifi Devices
+## Wifi Devices for Proxmox 9.3 / Kermel 7.0
 
-Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 7,  Wifi 7 and earlier devices. In-tree Linux kernel driver and per-installed firmware supports the following chipsets:
+Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 6, Wifi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
 
 
-### Supported chipset families with Proxmox 9.3
+### Verified wifi devices
 
-Most modern PCIe, M.2, and USB wireless adapters are directly supported. Proxmox9.2 firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates).
+This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a laptop) and MediaTek MT7921AU (unbranded Wifi 6 AX1800 dual band USB adapter).
 
+### Expected to work
+
+This is what Kernel 7.X is supposed to support but is not verified. Firmware may be needed for some chipsets.
 
 | Manufacturer | Driver | Chipsets |
 | --- | --- | --- |
@@ -218,11 +235,17 @@ systemctl status --no-pager wifi-vmbr-bridge.service dhcp-helper.service  # main
 systemctl status --no-pager wsd-relay.service llmnr-relay.service mdns-relay.service # optional Samba services
 ```
 
+## Configuring  VMs
+
+Use DHCP or set a static IP. DHCP requests will be relayed to the upstream wifi router, and for most home routers this will work.
+
+For Samba install the usual  `wsdd` or `wsdd2` as recommended by your distribution.
+
 # Theory of operation
 
 First we create a wifi connection from the Proxmox server to the upstream router. '/etc/network/interfaces' without an IP for `vmbr0`. So the wifi device has its own IP and `vmr0` does not have an IP. 
 
-Next  proxmox-wifi-bridge.sh is run and creates five services:
+Next proxmox-wifi-bridge.sh is run and creates five services:
 
 
 | Service | Daemon| Operation|

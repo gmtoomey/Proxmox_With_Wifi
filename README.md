@@ -55,12 +55,11 @@ The IP of the proxmox host must be kept the same between reboots. The  `wifi-vmb
 
 The basic requirements are an x86 computer, Proxmox 9.3 or above, a wifi adapter, and a wifi router. A temporary internet connection is needed via ethernet or cell phone tethering.
 
-## Wifi Devices for Proxmox 9.3 / Kermel 7.0
-
-Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 6, Wifi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
-
+## Wifi Devices for Proxmox 9.3 / Kernel 7.0
 
 ### Verified wifi devices
+
+Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wifi 6, Wifi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
 
 This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a laptop) and MediaTek MT7921AU (unbranded Wifi 6 AX1800 dual band USB adapter).
 

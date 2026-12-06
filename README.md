@@ -264,6 +264,16 @@ systemctl disable wsd-relay.service llmnr-relay.service mdns-relay.service
 
 # Theory of Operation
 
+
+# Network Diagram 
+
+<p align="center">
+  <img src="./images/NetworkDiagram.png" alt="Network Diagram" width="800">
+</p>
+
+# Software
+
+
 The Wi-Fi router must support relayed DHCP.
 
 First we create a Wi-Fi connection from the Proxmox server to the upstream router. '/etc/network/interfaces' without an IP for `vmbr0`. So the Wi-Fi device has its own IP and `vmr0` does not have an IP. 

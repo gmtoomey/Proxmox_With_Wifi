@@ -62,7 +62,7 @@ This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a
 
 ### Expected to work
 
-Kernel 7.X is documented to support these chipsets but its not verified. Firmware may be needed for some chipsets.
+Kernel 7.X is documented to support these chipsets but I have not verified them. Firmware may be needed for some chipsets.
 
 | Manufacturer | Driver | Chipsets |
 | --- | --- | --- |

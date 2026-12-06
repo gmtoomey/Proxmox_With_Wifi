@@ -1,7 +1,7 @@
 # Proxmox_With_Wifi
 ## Overview: Create a Proxmox server connected via  Wifi
 
-Proxmox Virtual Environment does not come with wifi support out-of-the-box. In this guide we add wifi to Proxmox using regular linux routing rather than Network Address Translation, to connect  to an upstream wifi router, 
+Proxmox Virtual Environment does not come with wifi support out-of-the-box. In this guide we add wifi to Proxmox using regular linux routing rather than Network Address Translation, to connect  to an upstream wifi router.
 
 DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses from the router. 
 
@@ -13,7 +13,7 @@ Other common linux features like ssh and NFS work without alteration.
 
 ## Routing
 
-This configuration works with my Netcomm wifi router but may not work with your wifi router. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge. The wifi router sees multiple IP addresses tied to a single MAC address. This is a workaround that most modern home routers know about (by inspecting ARP & DHCP packets) and handle transparently, but yours may not. 
+This configuration works with my Netcomm wifi router but may not work with your wifi router. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge. The wifi router sees multiple IP addresses tied to a single MAC address; this is how many wireless repeaters works.
 
 ## Security
 

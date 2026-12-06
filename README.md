@@ -15,9 +15,6 @@ Other common linux features like ssh and NFS work without alteration.
 
 This configuration works with my Netcomm wifi router but may not work with your wifi router. The wifi router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work. Client isolation on the router will break routing. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge.
 
-Having said that, it will probably work with modern home routers.
-
-
 ## Security
 
 There are the usual security issues. Proxmox and the VMs become visible on the wifi network so ensure password and other security is in place. 

@@ -16,7 +16,7 @@ A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-ad
 
 ## Wifi Router compatibility
 
-This configuration works with my Netcomm wifi router but may not work with your router. Depending on the model, the router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
+This configuration works with my Netcomm wifi router but may not work with your router. Depending on the model, your router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
 
 
 Client isolation on the router will break routing. 

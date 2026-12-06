@@ -3,7 +3,7 @@
 
 Proxmox Virtual Environment does not come with Wi-Fi support out-of-the-box. In this guide we add Wi-Fi to Proxmox using regular linux routing rather than Network Address Translation, to connect  to an upstream Wi-Fi router.
 
-DHCP is supported allowing bother the Proxmox server and Virtual Machines to obtain addresses from the router. 
+DHCP is supported allowing both the Proxmox server and Virtual Machines to obtain addresses from the router. 
 
 VMs can export Samba shares and browse shares on other machines. This does not replace `wsdd` or `wsdd2`; they needed like any regular Samba installation.
 

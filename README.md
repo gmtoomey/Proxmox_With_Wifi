@@ -1,7 +1,7 @@
 # Proxmox_With_Wi-Fi
 ## Overview: Create a Proxmox server connected via  Wi-Fi
 
-Proxmox Virtual Environment does not come with Wi-Fi support out-of-the-box. In this guide we add Wi-Fi to Proxmox using regular linux routing rather than Network Address Translation, to connect  to an upstream Wi-Fi router.
+Proxmox Virtual Environment does not come with Wi-Fi support out-of-the-box. In this guide we add Wi-Fi to Proxmox using regular linux routing rather than Network Address Translation, to connect to an upstream Wi-Fi router.
 
 DHCP is supported allowing both the Proxmox server and Virtual Machines to obtain addresses from the router. 
 
@@ -11,13 +11,15 @@ Other common Linux features like ssh and NFS work without alteration.
 
 # Caveats
 
+This setup works with _my_ Wi-Fi router but may not work with _your_ Wi-Fi router.
+
 A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-address mode, so this is proxy-ARP routing and not a true bridge.
 
 ## Wi-Fi Router compatibility
 
-The Wi-Fi router must support relayed DHCP.
+The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work. The workaround is use static addresses rather than DHCP.
 
-The configuration works with _my_ Netcomm Wi-Fi router. _Your_ router will see multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
+Your router may not be be compatible with proxy-ARP routing, in which case this system will not work.
 
 Client isolation on the router will break routing. Firewalls may break routing.
 
@@ -56,15 +58,27 @@ The basic requirements are an x86 computer, Proxmox 9.3 or above, a Wi-Fi adapte
 
 ## Wi-Fi Devices for Proxmox 9.3 / Kernel 7.0
 
+Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wi-Fi 6, Wi-Fi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
+
+
 ### Verified Wi-Fi devices
 
-Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wi-Fi 6, Wi-Fi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
 
 This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a laptop) and MediaTek MT7921AU (unbranded Wi-Fi 6 AX1800 dual band USB adapter).
 
 ### Expected to work
 
-Kernel 7.X is documented to support these chipsets but I have not verified them. Firmware may be needed for some chipsets.
+This is what Kernel 7.X is supposed to support but is not verified. Firmware may be needed for some chipsets.
+
+| Manufacturer | Driver | Chipsets |
+| --- | --- | --- |
+| Intel | iwlwifi | Most Intel PCIe and M.2 cards work natively, including the AX200 , AX20, AX210, AX211, BE200, BE202, and older AC 7260/8260/9260 series. |
+| MediaTek | mt76/ mt7921e/ mt7921u/ mt7925 | Wi-Fi 6, 6E, and 7 chipsets—such as the MT7921, MT7922, MT7925, and USB MT7612U. |
+| Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k   | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
+| Realtek | rtw88/ rtw89/ rtl8xxxu | Chipsets like RTL8821CE, RTL8822CE, RTL8852AE/BE/CE, and RTL8922AE. | 
+
+
+# Installation
 
 Even though Proxmox 9.3 has Wi-Fi driver support, the default install lacks one important piece of software `wpasupplicant`.
 
@@ -242,7 +256,11 @@ systemctl status --no-pager wsd-relay.service llmnr-relay.service mdns-relay.ser
 
 ## Configuring VMs
 
-Use DHCP or set a static IP. DHCP requests will be relayed to the upstream Wi-Fi router.
+If you want to use a static address, uses your VM's interface to set up IP/subnet mask, gatewat and name servers. Use the Proxmox host's IP as the gateway.
+
+
+If use use DHCP then DHCP requests will be relayed to the upstream Wi-Fi router. If DHCP does not work then use a static address.
+
 
 For Samba install the usual  `wsdd` or `wsdd2` as recommended by your distribution.
 

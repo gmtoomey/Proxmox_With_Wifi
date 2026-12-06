@@ -66,15 +66,6 @@ This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a
 
 Kernel 7.X is documented to support these chipsets but I have not verified them. Firmware may be needed for some chipsets.
 
-| Manufacturer | Driver | Chipsets |
-| --- | --- | --- |
-| Intel | iwlwifi | Most Intel PCIe and M.2 cards work natively, including the AX200 , AX20, AX210, AX211, BE200, BE202, and older AC 7260/8260/9260 series. |
-| MediaTek | mt76/ mt7921e/ mt7921u/ mt7925 | Wi-Fi 6, 6E, and 7 chipsets—such as the MT7921, MT7922, MT7925, and USB MT7612U. |
-| Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k   | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
-| Realtek | rtw88/ rtw89/ rtl8xxxu | Chipsets like RTL8821CE, RTL8822CE, RTL8852AE/BE/CE, and RTL8922AE. | 
-
-# Installation
-
 Even though Proxmox 9.3 has Wi-Fi driver support, the default install lacks one important piece of software `wpasupplicant`.
 
 First we install Proxmox. Then we use either a temporary Ethernet connection, or temporary usb Wi-Fi tethering, to obtain an internet commection.
@@ -98,19 +89,19 @@ Plug in & enable tethering: Connect your phone via USB. On Android, enable USB t
 
 Find the interface: Look for the new USB network interface (often `usb0` or `enx...`)
 
-```
+```bash
 # All commands need to be run as root
 ip -br a
 ```
 
-```
+```bash
 ip link set <interface> up
 dhclient <interface>
 ```
 
 Check internet access:
 
-```
+```bash
 ip -br a
 ping -c3 google.com
 ```
@@ -119,7 +110,7 @@ ping -c3 google.com
 
 Install necessary software.
 
-```
+```bash
 apt update
 apt install -y wpasupplicant wireless-tools iw parprouted dhcp-helper vim
 ```
@@ -130,7 +121,7 @@ Remove the Ethernet cable or USB tethering cable.
 
 ### Determine Wi-Fi interface name
 
-```
+```bash
 # Note the Wi-Fi interface name, e.g. wlan0 or wlx<mac> for P/PCIe or wlp<bus>s<slot> for USB
 iw dev | awk '$1=="Interface"{print $2}'   # show wireless devices
 ip -br a                                   # show all devices
@@ -140,12 +131,12 @@ ip -br a                                   # show all devices
 
 Substitute <YourSSID> and <YourPassword> with relevant values.
 
-```
+```text
 wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplicant.conf
 ```
 ### Backup `/etc/network/interfaces`
 
-```
+```bash
 cp /etc/network/interfaces /etc/network/interfaces.backup
 ```
 
@@ -158,7 +149,8 @@ Use a text editor like vim or nano to set up `/etc/network/interfaces`.
 Substitute `<wlp2s0>` with your Wi-Fi interface name. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 As root edit `/etc/network/interfaces`:
-```
+
+```text
 auto lo
 iface lo inet loopback
 
@@ -181,7 +173,7 @@ iface vmbr0 inet static
 Substitute `<wlp2s0>` with your Wi-Fi interface name. Choose your own address, netmask, gateway. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 
-```
+```text
 auto lo
 iface lo inet loopback
 
@@ -206,7 +198,7 @@ iface vmbr0 inet static
 
 ### Bring up Wi-Fi interface and test connectivity: 
 
-```
+```bash
 ifup <wlp2s0> # Use your Wi-Fi interface name here
 ping -c 4 proxmox.com
 ```
@@ -217,7 +209,7 @@ ping -c 4 proxmox.com
 
 **Note: You still need to install `wsdd` or `wsdd2` on your virtual machine if you run Samba.**
 
-```
+```bash
 apt install -y git build-essential
 git clone https://github.com/gmtoomey/udpbroadcastrelay
 cd udpbroadcastrelay
@@ -232,7 +224,7 @@ install -m 755 udpbroadcastrelay /usr/local/sbin/
 The main game. Run `proxmox-wifi-bridge.sh` and install services. <vmbr0> will be given an IP address.
 
 
-```
+```bash
 curl -O https://raw.githubusercontent.com/gmtoomey/Proxmox_With_Wifi/refs/heads/main/proxmox-wifi-bridge.sh
 chmod +x ./proxmox-wifi-bridge.sh
 ./proxmox-wifi-bridge.sh
@@ -240,7 +232,7 @@ chmod +x ./proxmox-wifi-bridge.sh
 
 ## Installation Part 6. Post installation tests
 
-```
+```bash
 ip -br a # Wi-Fi device should have an IP, and vmbr0 should have the same IP with a /32 subnet mask
 ip route show table 100 # Expect <IP>/<subnet> dev vmbr0 scope link linkdown 
 ip rule show # Expect: 100:    from all ipproto udp sport 67 dport 68 lookup 100
@@ -258,7 +250,7 @@ For Samba install the usual  `wsdd` or `wsdd2` as recommended by your distributi
 
 You may want to disable Samba services
 
-```
+```bash
 systemctl disable wsd-relay.service llmnr-relay.service mdns-relay.service
 ```
 

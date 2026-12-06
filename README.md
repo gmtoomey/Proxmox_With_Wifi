@@ -262,7 +262,7 @@ You may want to disable Samba services
 systemctl disable wsd-relay.service llmnr-relay.service mdns-relay.service
 ```
 
-# Theory of operation
+# Theory of Operation
 
 The Wi-Fi router must support relayed DHCP.
 
@@ -273,7 +273,7 @@ Next proxmox-wifi-bridge.sh is run and creates five services:
 
 | Service | Daemon| Operation|
 | --- | --- | --- |
-| Wi-Fi-vmbr-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between Wi-Fi and `vmbr0`. Waits until the Wi-Fi interface comes up, then sets up: packet forwarding, IP for `vmbr0`, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the Wi-Fi network and `vmbr0`.  |
+| wifi-vmbr-bridge.service | [parprouted](https://manpages.debian.org/trixie/parprouted/parprouted.8.en.html) | Main control script. No NAT, proxy-ARP routing between Wi-Fi and `vmbr0`. Waits until the Wi-Fi interface comes up, then sets up: packet forwarding, IP for `vmbr0`, routing rules, rules for dhcp-helper. Finally calls  parprouted for transparent IPv4 (Layer 3) proxy ARP bridging between the Wi-Fi network and `vmbr0`.  |
 | dhcp-helper.service | [dhcp-helper](https://manpages.debian.org/trixie/dhcp-helper/dhcp-helper.8.en.html) |  Forwards DHCP broadcast requests between Wi-Fi device and `vmbr0` |
 | wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 239.255.255.250<br>port 3702| Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
 | llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 224.0.0.252<br>port 5355| LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |

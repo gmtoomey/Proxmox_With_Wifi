@@ -15,9 +15,11 @@ A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-ad
 
 ## Wi-Fi Router compatibility
 
-This configuration works with _my_ Netcomm Wi-Fi router. _Your_ router will see multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
+The Wi-Fi router must support relayed DHCP.
 
-Client isolation on the router will break routing. 
+The configuration works with _my_ Netcomm Wi-Fi router. _Your_ router will see multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
+
+Client isolation on the router will break routing. Firewalls may break routing.
 
 ## Security
 
@@ -88,7 +90,7 @@ Either use an Ethernet port, or a USB cable connected to a cell phone, to obtain
 
 ### Option 1: Temporary connection Ethernet
 
-Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain an IP  straight away.
+Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain an IP  straight away via DHCP.
 
 ### Option 2: Temporary connection cell phone tethering
 
@@ -97,6 +99,7 @@ Plug in & enable tethering: Connect your phone via USB. On Android, enable USB t
 Find the interface: Look for the new USB network interface (often `usb0` or `enx...`)
 
 ```
+# All commands need to be run as root
 ip -br a
 ```
 
@@ -146,11 +149,13 @@ wpa_passphrase "<YourSSID>" "<YourPassword>" > /etc/wpa_supplicant/wpa_supplican
 cp /etc/network/interfaces /etc/network/interfaces.backup
 ```
 
-### Configure `/etc/network/interfaces`
+## Configure `/etc/network/interfaces`
 
 Use a text editor like vim or nano to set up `/etc/network/interfaces`.
 
-DHCP (Option 1): Substitute `<wlp2s0>` with your Wi-Fi interface name. **Do not give `vmbr0` an IP address**' this will be done for you later.
+### Option 1: DHCP
+
+Substitute `<wlp2s0>` with your Wi-Fi interface name. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 As root edit `/etc/network/interfaces`:
 ```
@@ -171,7 +176,9 @@ iface vmbr0 inet static
         hwaddress 02:00:00:63:00:01
 ```
 
-Static IP (Option 2): Substitute `<wlp2s0>` with your Wi-Fi interface name. Choose your own address, netmask, gateway. **Do not give `vmbr0` an IP address**' this will be done for you later.
+### Option 2: Static IP
+
+Substitute `<wlp2s0>` with your Wi-Fi interface name. Choose your own address, netmask, gateway. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 
 ```
@@ -243,7 +250,7 @@ systemctl status --no-pager wsd-relay.service llmnr-relay.service mdns-relay.ser
 
 ## Configuring VMs
 
-Use DHCP or set a static IP. DHCP requests will be relayed to the upstream Wi-Fi router, and for most home routers this will work.
+Use DHCP or set a static IP. DHCP requests will be relayed to the upstream Wi-Fi router.
 
 For Samba install the usual  `wsdd` or `wsdd2` as recommended by your distribution.
 
@@ -257,7 +264,7 @@ systemctl disable wsd-relay.service llmnr-relay.service mdns-relay.service
 
 # Theory of operation
 
-Thw Wi-Fi router must support relayed DHCP.
+The Wi-Fi router must support relayed DHCP.
 
 First we create a Wi-Fi connection from the Proxmox server to the upstream router. '/etc/network/interfaces' without an IP for `vmbr0`. So the Wi-Fi device has its own IP and `vmr0` does not have an IP. 
 

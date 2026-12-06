@@ -11,9 +11,16 @@ Other common linux features like ssh and NFS work without alteration.
 
 # Caveats
 
-## Routing - what works for me may not work for you
+## Router compatibility
 
-This configuration works with my Netcomm wifi router but may not work with your wifi router. The wifi router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work. Client isolation on the router will break routing. The `wifi-vmbr-bridge.sh` script uses proxy-ARP routing and is not a true bridge.
+
+This configuration works with my Netcomm wifi router but may not work with your router. Depending on the model, the router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work.  
+
+
+A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-address mode, so this is proxy-ARP routing and not a true bridge.
+
+Client isolation on the router will break routing. 
+
 
 ## Security
 

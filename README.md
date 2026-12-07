@@ -17,7 +17,7 @@ A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-ad
 
 ## Wi-Fi Router compatibility
 
-The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address and may ignore relayed DHCP or drop traffic whose MAC doesn't match its lease table and not work. The workaround is use static addresses rather than DHCP.
+The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address. DCHP will not work if your upstream router ignores relayed DHCP or drops traffic whose MAC doesn't match its lease table. The workaround is use static addresses rather than DHCP.
 
 Your router may not be be compatible with proxy-ARP routing, in which case this system will not work.
 

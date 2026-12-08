@@ -1,5 +1,21 @@
 #!/bin/bash
-# Proxmox 9 host: share the host's Wi-Fi uplink (eg wlp2s0) to vmbr0 WITHOUT NAT.
+# proxmox-wifi-bridge.sh - share a Proxmox host's Wi-Fi uplink to virtual bridge vmbr0 WITHOUT NAT.
+# Copyright (C) 2025 Gregory Toomey
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# proxmox-wifi-bridge.sh: share the host's Wi-Fi uplink to vmbr0 WITHOUT NAT. Calls:
 #   - parprouted   : proxy-ARP routing between vmbr0 and Wi-Fi
 #   - dhcp-helper  : relays VM DHCP requests to the upstream router
 #   - udpbroadcastrelay (optional) : relays WS-Discovery/LLMNR/mDNS so shares and names are discoverable

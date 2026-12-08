@@ -1,6 +1,6 @@
 #!/bin/bash
 # proxmox-wifi-bridge.sh - share a Proxmox host's Wi-Fi uplink to virtual bridge vmbr0 WITHOUT NAT.
-# Copyright (C) 2025 Gregory Toomey
+# Copyright (C) 2026 Gregory Toomey
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by

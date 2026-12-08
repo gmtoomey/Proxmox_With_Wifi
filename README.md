@@ -1,4 +1,4 @@
-# Proxmox_With_Wi-Fi
+# Proxmox With Wi-Fi Project
 ## Overview: Create a Proxmox server connected via  Wi-Fi
 
 Proxmox Virtual Environment does not come with Wi-Fi support out-of-the-box. In this guide we add Wi-Fi to Proxmox using regular linux routing rather than Network Address Translation, to connect to an upstream Wi-Fi router.
@@ -9,9 +9,11 @@ VMs can export Samba shares and browse shares on other machines. This does not r
 
 Other common Linux features like ssh and NFS work without alteration.
 
+Please read this entire document before you implement this yourself.
+
 # Caveats
 
-This setup works with _my_ Wi-Fi router but may not work with _your_ Wi-Fi router.
+This setup works with _my_ Wi-Fi router but may not work with _your_ Wi-Fi router. Some routers have services locked down.
 
 A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-address mode, so this is proxy-ARP routing and not a true bridge.
 
@@ -56,13 +58,12 @@ The Proxmox host IP should be the same between reboots. Use DHCP or a static IP 
 
 The basic requirements are an x86 computer, Proxmox 9.3 or above, a Wi-Fi adapter, and a Wi-Fi router. A temporary internet connection is needed via ethernet or cell phone tethering.
 
-## Wi-Fi Devices for Proxmox 9.3 / Kernel 7.0
+## Wi-Fi Devices for Proxmox 9.3 / Kernel 7.X
 
 Proxmox VE 9.3 uses a  7.X Linux kernel with in-tree Linux kernel drivers for modern Wi-Fi 6, Wi-Fi 7 and earlier devices. Many modern PCIe, M.2, and USB wireless adapters are directly supported, with firmware for these devices is included in [pve-firmware](https://pve.proxmox.com/wiki/Firmware_Updates)
 
 
 ### Verified Wi-Fi devices
-
 
 This setup has been verified to work with Intel Dual Band Wireless-AC 8260 (in a laptop) and MediaTek MT7921AU (unbranded Wi-Fi 6 AX1800 dual band USB adapter).
 
@@ -76,7 +77,6 @@ This is what Kernel 7.X is supposed to support but is not verified. Firmware may
 | MediaTek | mt76/ mt7921e/ mt7921u/ mt7925 | Wi-Fi 6, 6E, and 7 chipsets—such as the MT7921, MT7922, MT7925, and USB MT7612U. |
 | Qualcomm Atheros | ath9k/ ath10k/ ath11k/ ath12k   | Older 802.11n (ath9k, which requires no external firmware) and newer Wi-Fi 5/6/7 chipsets (QCA6174, QCA988x, WCN6855, WCN7850) work without extra driver compilation. |
 | Realtek | rtw88/ rtw89/ rtl8xxxu | Chipsets like RTL8821CE, RTL8822CE, RTL8852AE/BE/CE, and RTL8922AE. | 
-
 
 # Installation
 
@@ -97,6 +97,12 @@ Either use an Ethernet port, or a USB cable connected to a cell phone, to obtain
 
 Method 1: The first method is easiest. Just connect an Ethernet cable from your router to your Proxmox machine. Your should obtain an IP  straight away via DHCP.
 
+Check internet access:
+
+```bash
+ip -br a
+ping -c3 google.com
+```
 ### Option 2: Temporary connection cell phone tethering
 
 Plug in & enable tethering: Connect your phone via USB. On Android, enable USB tethering (usually using mobile data rather than bridged Wi-Fi). On iPhone, tap Trust on the prompt so iOS tethers automatically.
@@ -184,7 +190,7 @@ iface vmbr0 inet static
 
 ### Option 2: Static IP
 
-Substitute `<wlp2s0>` with your Wi-Fi interface name. Choose your own address, netmask, gateway. **Do not give `vmbr0` an IP address**' this will be done for you later.
+Substitute `<wlp2s0>` with your Wi-Fi interface name. Choose your own `address`, `netmask`, `gateway`, `dns-nameservers`. **Do not give `vmbr0` an IP address**' this will be done for you later.
 
 
 ```text
@@ -209,8 +215,7 @@ iface vmbr0 inet static
         hwaddress 02:00:00:63:00:01
 ```
 
-
-### Bring up Wi-Fi interface and test connectivity: 
+### Bring up USB Wi-Fi interface and test connectivity: 
 
 ```bash
 ifup <wlp2s0> # Use your Wi-Fi interface name here
@@ -237,7 +242,6 @@ install -m 755 udpbroadcastrelay /usr/local/sbin/
 
 The main game. Run `proxmox-wifi-bridge.sh` and install services. <vmbr0> will be given an IP address.
 
-
 ```bash
 curl -O https://raw.githubusercontent.com/gmtoomey/Proxmox_With_Wifi/refs/heads/main/proxmox-wifi-bridge.sh
 chmod +x ./proxmox-wifi-bridge.sh
@@ -258,9 +262,7 @@ systemctl status --no-pager wsd-relay.service llmnr-relay.service mdns-relay.ser
 
 If you want to use a static address, uses your VM's interface to set up IP/subnet mask, gatewat and name servers. Use the Proxmox host's IP as the gateway.
 
-
 If use use DHCP then DHCP requests will be relayed to the upstream Wi-Fi router. If DHCP does not work then use a static address.
-
 
 For Samba install the usual  `wsdd` or `wsdd2` as recommended by your distribution.
 
@@ -274,21 +276,52 @@ systemctl disable wsd-relay.service llmnr-relay.service mdns-relay.service
 
 # Theory of Operation
 
+## Why not a bridge?
 
-# Network Diagram 
+The obvious way to give VMs on a Proxmox host access to the LAN is to put the host's network card in the VM bridge (`vmbr0`). That works with a cable. It does not work with Wi-Fi, so this project routes instead. The service names say "bridge" because the result behaves like one for the VMs, not because it is a true Layer 2 bridge.
+
+### Why a Wi-Fi card can't be a bridge port
+
+A bridge passes frames along unchanged, so a frame from a VM leaves the host with the **VM's** MAC address as its source. A Wi-Fi access point only accepts frames from stations that have associated with it, and the only station here is the host's Wi-Fi card. Frames carrying any other source MAC are typically rejected. The [Proxmox wiki](https://pve.proxmox.com/wiki/WLAN) puts it this way: most access points "will reject frames that have a source address that didn't authenticate with the AP." Traffic coming back has the mirror-image problem: the access point generally has no associated station to deliver a frame addressed to the VM's MAC.
+
+Linux also tends to refuse to add a Wi-Fi client interface to a bridge [unless 4-address mode is switched on](https://unix.stackexchange.com/questions/444960/why-cant-we-easily-bridge-over-a-wireless-nic).
+
+### The usual workarounds
+
+| Approach | What it needs | Trade-off |
+|---|---|---|
+| Wired Ethernet | A cable to the router or a switch | The best answer when it is possible. Proxmox itself advises avoiding Wi-Fi where you can. |
+| NAT (masquerade) | Nothing from the router | VMs sit on a private subnet behind the host, so they are not reachable from the LAN without port forwards, and broadcast discovery does not cross. |
+| 4-address (WDS) mode | Support in both the Wi-Fi driver and the access point | Gives a true bridge, but the Proxmox wiki calls it "hit or miss", and many consumer routers do not offer it. |
+| `ebtables` MAC rewriting | Extra rules on the host | Rewrites the source MAC so the access point accepts the frames. The Proxmox wiki points to a Debian guide. Not tested by this project. |
+| Separate subnet and a static route | A router that accepts static routes and also NATs the extra subnet | VMs live on a second subnet and need their own DHCP server or static IPs. Not tested by this project. |
+| **Proxy-ARP routing (this project)** | A router that answers relayed DHCP | VMs get real addresses from the router's own subnet, with no NAT. See below. |
+
+### What this project does instead
 
 <p align="center">
-  <img src="./images/NetworkDiagram.png" alt="Network Diagram" width="800">
+Addresses in the diagram are examples.
 </p>
 
-# Software
+<p align="center">
+  <img src="./images/NetworkDiagram.png" alt="Network Diagram" width="80%">
+</p>
 
 
-The Wi-Fi router must support relayed DHCP.
+1. The host joins the router with its Wi-Fi card's own MAC. That is the only MAC the router ever sees on Wi-Fi.
+2. `parprouted` watches ARP on both sides. When a VM appears on `vmbr0`, it adds a `/32` route for that VM and answers ARP for it on the Wi-Fi side using the host's MAC. The router and other Wi-Fi clients therefore send the VM's traffic to the host, which the access point allows.
+3. The host forwards packets between Wi-Fi and `vmbr0` at Layer 3. IP addresses are untouched, so there is no NAT. On the Wi-Fi side every packet leaves with the host's MAC.
+4. A VM's DHCP broadcast cannot cross a router, so `dhcp-helper` relays it to the router. The router hands the VM a lease from its own pool, so the VM lands in the router's subnet. A policy rule sends the router's replies (UDP 67 to 68) out through `vmbr0`, because the host has not yet learned a route to a VM that has no address.
+5. Broadcast and multicast discovery does not cross a router either. The optional `udpbroadcastrelay` services copy WS-Discovery, LLMNR and mDNS in both directions, so Windows and Linux file managers can find shares on the VMs.
 
-First we create a Wi-Fi connection from the Proxmox server to the upstream router. '/etc/network/interfaces' without an IP for `vmbr0`. So the Wi-Fi device has its own IP and `vmr0` does not have an IP. 
+### What you give up
 
-Next proxmox-wifi-bridge.sh is run and creates five services:
+- The router sees every VM behind the host's one MAC address. Per-VM DHCP reservations still work, because the relay passes the VM's own MAC to the router, but anything the router does by MAC address applies to the host as a whole.
+- IPv4 only.
+- Anything that depends on Layer 2 broadcasts, such as Wake-on-LAN, will not cross unless you relay it yourself. This is expected from how routing works and has not been tested here.
+- Other relays on the same Wi-Fi network can interfere. During testing, a second machine running `dhcp-helper` without `-i` re-relayed every request, with the hop count climbing, and the router sent duplicate replies. A device proxying ARP can also claim your VMs' addresses. Two hosts both running this project on one network were not tested.
+
+# `proxmox-wifi-bridge.sh` services
 
 
 | Service | Daemon| Operation|
@@ -298,3 +331,7 @@ Next proxmox-wifi-bridge.sh is run and creates five services:
 | wsd-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 239.255.255.250<br>port 3702| Relay WS-Discovery multicast between `vmbr0` and Wi-Fi |
 | llmnr-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 224.0.0.252<br>port 5355| LLMNR relay (lets Windows resolve \\\\HOSTNAME for VMs behind the bridge) |
 | mdns-relay.service | [udpbroadcastrelay](https://github.com/gmtoomey/udpbroadcastrelay)<br>multicast 224.0.0.251<br>port 5353|  mDNS relay (lets Avahi/Linux file managers see SMB hosts behind the bridge) |
+
+
+---
+&copy; 2026 Gregory Toomey. All rights reserved.

@@ -19,9 +19,10 @@ A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-ad
 
 ## Wi-Fi Router compatibility
 
-The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address. DCHP will not work if your upstream router ignores relayed DHCP or drops traffic whose MAC doesn't match its lease table. The workaround is use static addresses rather than DHCP.
-
-Your router may not be be compatible with proxy-ARP routing, in which case this system will not work.
+| Technique | Compatibility | Comment |
+| --- | --- |  --- |
+| proxy-ARP routing | Mandatory | Some home routers are locked down and this may not work.<br> For most routers it will work. |
+| relayed DHCP | Non-mandatory | If this does not work use static addresses rather than DHCP.<br> The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address. DCHP will not work if your upstream router ignores relayed DHCP or drops traffic whose MAC doesn't match its lease table. |
 
 Client isolation on the router will break routing. Firewalls may break routing.
 
@@ -50,7 +51,7 @@ The Proxmox host IP should be the same between reboots. Use DHCP or a static IP 
 | proxy ARP | Proxy ARP is a technique where a router or gateway answers an Address Resolution Protocol (ARP) request for an IP address outside the local broadcast domain using its own MAC address. |
 | udpbroadcastrelay | Modified software that  listens for UDP broadcast or multicast packets on a specified port and re-transmits them across other network interfaces. Used to relays WS-Discovery so Windows can see Samba shares |
 | Samba | Software that implements the  Server Message Block (SMB) protocol for file access & authentication   |
-| Wi-Fi router/ upstream Wi-Fi router | Upstream router your Proxmox server connects to via Wi-Fi |
+| Wi-Fi router/ upstream Wi-Fi router | Router your Proxmox server connects to via Wi-Fi |
 | Wi-Fi device | Wi-Fi hardware connected to Proxmox server, via PCI, M.2, USB etc. |
 | VM | Proxmox virtual machine  |
 

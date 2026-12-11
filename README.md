@@ -21,7 +21,7 @@ A Wi-Fi client can't be bridged at layer 2 unless the access point supports 4-ad
 
 | Technique | Compatibility | Comment |
 | --- | --- |  --- |
-| proxy-ARP routing | Mandatory | Some home routers are locked down and this may not work.<br> For most routers it will work. |
+| proxy-ARP routing | Mandatory | Some home routers are locked down and this may not work.<br> For most Wi-Fi routers it will work. |
 | relayed DHCP | Non-mandatory | If this does not work use static addresses rather than DHCP.<br> The Wi-Fi router should support relayed DHCP. The router sees multiple IP addresses tied to a single MAC address. DCHP will not work if your upstream router ignores relayed DHCP or drops traffic whose MAC doesn't match its lease table. |
 
 Client isolation on the router will break routing. Firewalls may break routing.
